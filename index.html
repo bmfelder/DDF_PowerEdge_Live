@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DDF — PowerEdge Live</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1" integrity="sha384-jb8JQMbMoBUzgWatfe6COACi2ljcDdZQ2OxczGA3bGNeWe+6DChMTBJemed7ZnvJ" crossorigin="anonymous"></script>
+<style>
+:root{
+  --bg:#090c12;--panel:#0f1420;--panel2:#141927;--border:#1c2436;
+  --text:#dde4f0;--muted:#5a6a80;--muted2:#8899b0;
+  --green:#22c55e;--green2:#dcfce7;
+  --orange:#f97316;--orange2:#ffedd5;
+  --blue:#38bdf8;--gold:#fbbf24;--purple:#a78bfa;
+  --red:#ef4444;--teal:#14b8a6;
+  --font:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --mono:'JetBrains Mono','Fira Code','Courier New',monospace;
+  --radius:10px;--gap:14px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:13px;line-height:1.5;min-height:100vh}
+
+/* ── HEADER ── */
+.hdr{background:linear-gradient(135deg,#0c1525 0%,#111827 100%);border-bottom:1px solid var(--border);padding:18px 28px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.hdr-logo{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--blue);letter-spacing:.12em;text-transform:uppercase;padding:4px 10px;border:1px solid rgba(56,189,248,.3);border-radius:4px}
+.hdr-title{flex:1}
+.hdr-title h1{font-size:16px;font-weight:700;color:#fff;letter-spacing:-.01em}
+.hdr-title p{font-size:11px;color:var(--muted);margin-top:2px}
+.hdr-filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.filter-group{display:flex;align-items:center;gap:7px}
+.filter-group label{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+select{background:var(--panel2);border:1px solid var(--border);color:var(--text);padding:5px 10px;border-radius:5px;font-size:12px;cursor:pointer;outline:none}
+select:focus{border-color:var(--blue)}
+.regime-badge{padding:4px 10px;border-radius:20px;font-size:10px;font-weight:700;font-family:var(--mono);letter-spacing:.06em}
+.regime-fade{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.3);color:var(--green)}
+.regime-trend{background:rgba(249,115,22,.12);border:1px solid rgba(249,115,22,.3);color:var(--orange)}
+.regime-mixed{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.25);color:var(--gold)}
+
+/* ── LAYOUT ── */
+.dash{padding:20px 28px;max-width:1600px;margin:0 auto}
+
+/* ── KPI STRIP ── */
+.kpi-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:var(--gap);margin-bottom:var(--gap)}
+.kpi{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:14px 16px;position:relative;overflow:hidden}
+.kpi::after{content:'';position:absolute;bottom:0;left:0;right:0;height:3px;border-radius:0 0 var(--radius) var(--radius)}
+.kpi.k-blue::after{background:var(--blue)}.kpi.k-green::after{background:var(--green)}
+.kpi.k-orange::after{background:var(--orange)}.kpi.k-gold::after{background:var(--gold)}
+.kpi.k-purple::after{background:var(--purple)}.kpi.k-teal::after{background:var(--teal)}
+.kpi-label{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:6px}
+.kpi-value{font-family:var(--mono);font-size:22px;font-weight:700;color:#fff;line-height:1}
+.kpi-sub{font-size:10px;color:var(--muted);margin-top:4px}
+
+/* ── SECTION LABEL ── */
+.section-label{display:flex;align-items:center;gap:10px;margin-bottom:12px;margin-top:22px}
+.section-label h2{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted2)}
+.section-label::after{content:'';flex:1;height:1px;background:var(--border)}
+.axia-tag{font-family:var(--mono);font-size:9px;color:var(--blue);border:1px solid rgba(56,189,248,.3);border-radius:3px;padding:1px 6px;margin-left:4px}
+
+/* ── GRID LAYOUTS ── */
+.row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:var(--gap);margin-bottom:var(--gap)}
+.row-2{display:grid;grid-template-columns:1fr 1fr;gap:var(--gap);margin-bottom:var(--gap)}
+.row-21{display:grid;grid-template-columns:2fr 1fr;gap:var(--gap);margin-bottom:var(--gap)}
+.row-12{display:grid;grid-template-columns:1fr 2fr;gap:var(--gap);margin-bottom:var(--gap)}
+
+/* ── CARDS ── */
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden}
+.card-head{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between}
+.card-head h3{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--text)}
+.card-head span{font-size:10px;color:var(--muted);font-family:var(--mono)}
+.card-body{padding:16px}
+.card-body.compact{padding:12px}
+
+/* ── LEVEL PROBABILITY BARS ── */
+.lvl-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px}
+.lvl-card{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:12px 10px;cursor:pointer;transition:all .15s;text-align:center}
+.lvl-card:hover{border-color:var(--blue);transform:translateY(-2px);box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.lvl-card.selected{border-color:var(--blue);box-shadow:0 0 0 2px rgba(56,189,248,.25)}
+.lvl-name{font-family:var(--mono);font-size:13px;font-weight:700;color:var(--blue);margin-bottom:8px}
+.lvl-arc{position:relative;width:64px;height:64px;margin:0 auto 8px}
+.lvl-arc svg{width:64px;height:64px}
+.lvl-arc-num{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center}
+.lvl-pct{font-family:var(--mono);font-size:13px;font-weight:700;line-height:1;display:block}
+.lvl-dir{font-size:9px;color:var(--muted);display:block;margin-top:1px;font-family:var(--mono)}
+.lvl-n{font-family:var(--mono);font-size:9px;color:var(--muted);margin-bottom:3px}
+.lvl-sig{font-family:var(--mono);font-size:10px;color:var(--gold);font-weight:700;height:14px}
+.lvl-edge-badge{display:inline-block;padding:2px 7px;border-radius:3px;font-family:var(--mono);font-size:8px;font-weight:700;margin-top:4px}
+
+/* ── SHAPE BREAKDOWN ── */
+.shape-detail{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:var(--gap);display:none}
+.shape-detail.visible{display:block}
+.shape-detail-hdr{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.shape-detail-hdr h3{font-family:var(--mono);font-size:13px;font-weight:700;color:#fff}
+.shape-detail-hdr span{font-size:11px;color:var(--muted)}
+.axia-note{background:rgba(56,189,248,.06);border:1px solid rgba(56,189,248,.15);border-radius:6px;padding:9px 12px;font-size:11px;color:var(--muted2);line-height:1.5;margin-bottom:14px}
+.axia-note strong{color:var(--blue)}
+.shape-cards{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.shape-card{background:var(--panel2);border:1px solid var(--border);border-radius:7px;padding:11px 12px}
+.shape-card-name{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.07em;margin-bottom:9px}
+.prob-bar-wrap{display:flex;flex-direction:column;gap:5px}
+.prob-bar-row{display:flex;align-items:center;gap:6px}
+.prob-bar-lbl{font-family:var(--mono);font-size:9px;width:26px;text-align:right}
+.prob-track{flex:1;height:10px;background:var(--bg);border-radius:2px;overflow:hidden}
+.prob-fill{height:100%;border-radius:2px;transition:width .6s cubic-bezier(.16,1,.3,1)}
+.prob-bar-pct{font-family:var(--mono);font-size:9px;font-weight:700;width:28px}
+.shape-card-footer{font-family:var(--mono);font-size:9px;color:var(--muted);margin-top:7px}
+.shape-sig{font-family:var(--mono);font-size:9px;color:var(--gold);font-weight:700}
+.shape-null{display:flex;align-items:center;justify-content:center;height:50px;font-size:10px;color:var(--muted)}
+
+/* ── CHARTS ── */
+.chart-wrap{position:relative;height:200px}
+.chart-wrap.tall{height:240px}
+.chart-wrap.short{height:160px}
+
+/* ── OF STACK ── */
+.of-section{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.of-card{background:var(--panel2);border:1px solid var(--border);border-radius:7px;padding:12px 14px}
+.of-card-title{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.of-item{display:flex;align-items:flex-start;gap:7px;margin-bottom:7px;font-size:11px;color:var(--muted2);line-height:1.4}
+.of-dot{width:6px;height:6px;border-radius:50%;margin-top:4px;flex-shrink:0}
+.of-dot.green{background:var(--green)}.of-dot.orange{background:var(--orange)}.of-dot.red{background:var(--red)}
+
+/* ── TOP SETUPS TABLE ── */
+.setup-table{width:100%;border-collapse:collapse;font-size:12px}
+.setup-table thead th{font-family:var(--mono);font-size:9px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);padding:7px 10px;text-align:left;border-bottom:1px solid var(--border)}
+.setup-table tbody tr{border-bottom:1px solid rgba(28,36,54,.5);cursor:pointer;transition:background .1s}
+.setup-table tbody tr:hover{background:var(--panel2)}
+.setup-table td{padding:7px 10px;vertical-align:middle}
+.t-level{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--blue)}
+.t-shape{font-size:11px;color:var(--muted2)}
+.t-rate-fade{font-family:var(--mono);font-weight:700;color:var(--green)}
+.t-rate-cont{font-family:var(--mono);font-weight:700;color:var(--orange)}
+.t-n{font-family:var(--mono);font-size:10px;color:var(--muted)}
+.t-sig{color:var(--gold);font-weight:700;font-family:var(--mono)}
+.conviction-bar{height:6px;border-radius:3px;background:var(--border);position:relative;overflow:hidden;width:80px}
+.conviction-fill{height:100%;border-radius:3px;position:absolute;left:0;top:0}
+.axia-thumb{font-size:9px;color:var(--muted);line-height:1.4;max-width:200px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ── ES vs NQ comparison ── */
+.dvg-row{display:grid;grid-template-columns:52px 1fr 68px 68px 60px;align-items:center;gap:10px;margin-bottom:9px}
+.dvg-lvl{font-family:var(--mono);font-size:11px;font-weight:700;color:var(--blue)}
+.dvg-bars{position:relative;height:28px}
+.dvg-bar-es{position:absolute;top:3px;height:10px;background:rgba(56,189,248,.65);border-radius:2px;left:0}
+.dvg-bar-nq{position:absolute;bottom:3px;height:10px;background:rgba(167,139,250,.65);border-radius:2px;left:0}
+.dvg-midline{position:absolute;top:0;bottom:0;left:50%;width:1px;background:rgba(255,255,255,.12)}
+.dvg-val{font-family:var(--mono);font-size:10px;text-align:center}
+.dvg-delta{font-family:var(--mono);font-size:10px;text-align:right}
+
+/* ── REGIME TIMELINE ── */
+.regime-strip{display:flex;gap:2px;margin-top:6px}
+.regime-block{flex:1;height:20px;border-radius:2px;cursor:pointer;transition:opacity .15s;position:relative}
+.regime-block:hover{opacity:.8}
+.regime-block .rb-tip{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);background:#1a2233;border:1px solid var(--border);border-radius:4px;padding:4px 8px;font-family:var(--mono);font-size:9px;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .1s;z-index:10}
+.regime-block:hover .rb-tip{opacity:1}
+
+/* ── FOOTER ── */
+.dash-footer{border-top:1px solid var(--border);padding:14px 28px;display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--muted);margin-top:8px}
+
+@media(max-width:1100px){
+  .kpi-strip{grid-template-columns:repeat(3,1fr)}
+  .row-3,.row-2,.row-21,.row-12{grid-template-columns:1fr}
+  .lvl-grid{grid-template-columns:repeat(4,1fr)}
+  .shape-cards{grid-template-columns:repeat(3,1fr)}
+  .of-section{grid-template-columns:1fr}
+  .dvg-row{grid-template-columns:40px 1fr 56px 56px 50px}
+}
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<div class="hdr">
+  <div class="hdr-logo">DDF PowerEdge</div>
+  <div class="hdr-title">
+    <h1>DDF — PowerEdge Live</h1>
+    <p>ES + NQ · RTH · Fade vs Continuation at Key Auction Levels · Jun 2024 – May 2026</p>
+  </div>
+  <div class="hdr-filters">
+    <div class="filter-group">
+      <label>Instrument</label>
+      <select id="inst-filter" onchange="applyFilters()">
+        <option value="combined">ES + NQ</option>
+        <option value="es">ES Only</option>
+        <option value="nq">NQ Only</option>
+      </select>
+    </div>
+    <div class="filter-group">
+      <label>Prior Shape</label>
+      <select id="shape-filter" onchange="applyFilters()">
+        <option value="all">All Shapes</option>
+        <option value="D_shape">D-Shape</option>
+        <option value="b_shape">b-Shape</option>
+        <option value="p_shape">p-Shape</option>
+        <option value="thin_up">Thin Up</option>
+        <option value="thin_down">Thin Down</option>
+      </select>
+    </div>
+    <div id="regime-badge" class="regime-badge regime-fade">● ROTATIONAL REGIME</div>
+  </div>
+</div>
+
+<div class="dash">
+
+<!-- ── KPI STRIP ── -->
+<div class="kpi-strip" style="margin-top:0;padding-top:20px">
+  <div class="kpi k-blue">
+    <div class="kpi-label">Touch Events</div>
+    <div class="kpi-value">4,452</div>
+    <div class="kpi-sub">RTH · ES + NQ · 505 sessions</div>
+  </div>
+  <div class="kpi k-green">
+    <div class="kpi-label">Strongest Fade</div>
+    <div class="kpi-value" style="color:var(--green)">81.5%</div>
+    <div class="kpi-sub">NQ PDL · thin-down · ★ p=0.001</div>
+  </div>
+  <div class="kpi k-orange">
+    <div class="kpi-label">POC Cont. Rate</div>
+    <div class="kpi-value" style="color:var(--orange)">63.5%</div>
+    <div class="kpi-sub">All shapes · ★ p&lt;0.0001</div>
+  </div>
+  <div class="kpi k-purple">
+    <div class="kpi-label">IBH b-Shape Cont.</div>
+    <div class="kpi-value" style="color:var(--purple)">68.6%</div>
+    <div class="kpi-sub">Shorts trapped · squeeze through</div>
+  </div>
+  <div class="kpi k-gold">
+    <div class="kpi-label">Sig. Conditions</div>
+    <div class="kpi-value" style="color:var(--gold)">17</div>
+    <div class="kpi-sub">p&lt;0.05 · of 32 combos tested</div>
+  </div>
+  <div class="kpi k-teal">
+    <div class="kpi-label">Current Regime</div>
+    <div class="kpi-value" style="font-size:14px;margin-top:4px" id="kpi-regime">MIXED</div>
+    <div class="kpi-sub">May 2026 · 40.2% fade rate</div>
+  </div>
+</div>
+
+<!-- ── LEVEL PROBABILITY ── -->
+<div class="section-label">
+  <h2>Level Fade Probability</h2>
+  <span class="axia-tag">AXIA</span>
+  <span style="font-size:10px;color:var(--muted);margin-left:4px">Click any level to see shape breakdown + AXIA context</span>
+</div>
+
+<div class="lvl-grid" id="lvl-cards" style="margin-bottom:14px"></div>
+
+<!-- Shape breakdown panel -->
+<div class="shape-detail" id="shape-detail">
+  <div class="shape-detail-hdr">
+    <h3 id="sd-title">—</h3>
+    <span id="sd-subtitle">—</span>
+    <span id="sd-overall" style="margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--muted)"></span>
+  </div>
+  <div class="axia-note" id="sd-axia-note"></div>
+  <div class="shape-cards" id="sd-shape-cards"></div>
+</div>
+
+<!-- ── MAIN CONTENT GRID ── -->
+<div class="row-21">
+  <!-- Monthly regime chart -->
+  <div class="card">
+    <div class="card-head">
+      <h3>Monthly Fade Rate — Regime Tracker</h3>
+      <span>Green &gt;55% = rotational · Orange &lt;45% = trending</span>
+    </div>
+    <div class="card-body">
+      <div class="chart-wrap"><canvas id="monthly-chart"></canvas></div>
+      <div class="regime-strip" id="regime-strip" style="margin-top:10px"></div>
+      <div style="display:flex;gap:16px;margin-top:8px;font-size:10px;color:var(--muted)">
+        <span style="display:flex;align-items:center;gap:4px"><span style="display:inline-block;width:10px;height:10px;background:rgba(34,197,94,.6);border-radius:2px"></span>Rotational (&gt;55%)</span>
+        <span style="display:flex;align-items:center;gap:4px"><span style="display:inline-block;width:10px;height:10px;background:rgba(251,191,36,.6);border-radius:2px"></span>Mixed (45–55%)</span>
+        <span style="display:flex;align-items:center;gap:4px"><span style="display:inline-block;width:10px;height:10px;background:rgba(249,115,22,.6);border-radius:2px"></span>Trending (&lt;45%)</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Level edge summary bar chart -->
+  <div class="card">
+    <div class="card-head"><h3>Level Edge Map</h3><span id="edge-map-label">ES+NQ Combined</span></div>
+    <div class="card-body">
+      <div class="chart-wrap"><canvas id="level-chart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+<div class="row-2">
+  <!-- Top setups table -->
+  <div class="card">
+    <div class="card-head"><h3>Top Fade Setups — Ranked by Confidence</h3><span>★ p&lt;0.01</span></div>
+    <div class="card-body compact" style="padding:0">
+      <table class="setup-table" id="fade-table"></table>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><h3>Top Continuation Setups</h3><span>AXIA: momentum / squeeze plays</span></div>
+    <div class="card-body compact" style="padding:0">
+      <table class="setup-table" id="cont-table"></table>
+    </div>
+  </div>
+</div>
+
+<div class="row-12">
+  <!-- ES vs NQ divergence -->
+  <div class="card">
+    <div class="card-head"><h3>ES vs NQ — Level Divergence</h3><span>Blue = ES · Purple = NQ</span></div>
+    <div class="card-body" id="dvg-body"></div>
+  </div>
+
+  <!-- ORDER FLOW CONFIRMATION STACK -->
+  <div class="card">
+    <div class="card-head"><h3>AXIA Order Flow Confirmation Stack</h3><span>Required before entry</span></div>
+    <div class="card-body">
+      <div class="of-section">
+        <div class="of-card">
+          <div class="of-card-title" style="color:var(--green)"><span style="width:8px;height:8px;border-radius:50%;background:var(--green);display:inline-block"></span>Fade Long (at lower level)</div>
+          <div id="of-fade"></div>
+        </div>
+        <div class="of-card">
+          <div class="of-card-title" style="color:var(--orange)"><span style="width:8px;height:8px;border-radius:50%;background:var(--orange);display:inline-block"></span>Continuation (through level)</div>
+          <div id="of-cont"></div>
+        </div>
+        <div class="of-card">
+          <div class="of-card-title" style="color:var(--red)"><span style="width:8px;height:8px;border-radius:50%;background:var(--red);display:inline-block"></span>Thesis Invalidation</div>
+          <div id="of-invalid"></div>
+        </div>
+      </div>
+      <div style="margin-top:12px;padding:10px 12px;background:var(--panel2);border:1px solid var(--border);border-radius:6px;font-size:11px;color:var(--muted2)">
+        <strong style="color:var(--gold)">AXIA Rule:</strong> Minimum 3 confluence factors before full-size entry. 2 = reduced size. 1 = no trade. Statistics define the zone — order flow confirms the reaction in real time.
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── SHAPE PROBABILITY RADAR ── -->
+<div class="row-2">
+  <div class="card">
+    <div class="card-head"><h3>Fade Rate by Shape — Radar</h3><span>All 7 levels · ES+NQ</span></div>
+    <div class="card-body">
+      <div class="chart-wrap tall"><canvas id="radar-chart"></canvas></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-head"><h3>ES vs NQ — Instrument Divergence</h3><span>Fade rate comparison per level</span></div>
+    <div class="card-body">
+      <div class="chart-wrap tall"><canvas id="dvg-chart"></canvas></div>
+    </div>
+  </div>
+</div>
+
+</div><!-- /dash -->
+
+<div class="dash-footer">
+  <span>ES + NQ · RTH Daily Bars · ATAS Export · Jun 2024 – May 2026 · v4 RTH</span>
+  <span>/quant-analysis /axia-futures-trader · May 2026</span>
+</div>
+
+<script>
+// ══════════════════════════════════════════════════════════════
+// DATA
+// ══════════════════════════════════════════════════════════════
+const D = {
+  levels: ['VAH','VAL','IBH','IBL','PDH','PDL','POC'],
+  shapes: ['D_shape','b_shape','p_shape','thin_up','thin_down'],
+  shapeLabels: {D_shape:'D-Shape',b_shape:'b-Shape',p_shape:'p-Shape',thin_up:'Thin Up ↑',thin_down:'Thin Down ↓'},
+  shapeColors: {D_shape:'#38bdf8',b_shape:'#22c55e',p_shape:'#f97316',thin_up:'#a78bfa',thin_down:'#f472b6'},
+
+  combined: {
+    VAH:{n:713,f:.504,c:.496,lo:.467,hi:.541,p:.8809,sig:'',edge:'—',
+      axia:'Coin flip without shape context. Only significant with D-shape prior (52.9%). Needs order flow confirmation.'},
+    VAL:{n:595,f:.634,c:.366,lo:.594,hi:.672,p:.0000,sig:'★',edge:'FADE',
+      axia:'Value area low — highest concentration of responsive buyers. Most reliable fade long level. Strongest after b-shape (67.8%) and thin-down (77.4%).'},
+    IBH:{n:671,f:.441,c:.559,lo:.403,hi:.480,p:.0026,sig:'★',edge:'CONT',
+      axia:'Continuation bias — price tends to squeeze through IBH. After b-shape: 68.6% continuation. AXIA: trapped shorts fuel the breakout.'},
+    IBL:{n:589,f:.586,c:.414,lo:.546,hi:.625,p:.0000,sig:'★',edge:'FADE',
+      axia:'IB boundary holds after balanced/b-shape days. Responsive buying at the bottom of the initial balance. Strong after b-shape (65.8%).'},
+    PDH:{n:646,f:.508,c:.492,lo:.469,hi:.547,p:.7233,sig:'',edge:'—',
+      axia:'Not significant without shape conditioning. Only D-shape prior makes this tradeable (56.9%). RTH data corrects 24hr overstatement.'},
+    PDL:{n:498,f:.635,c:.365,lo:.593,hi:.675,p:.0000,sig:'★',edge:'FADE',
+      axia:'Responsive buyers defend prior lows. Classic Caught-in-the-Hole long. Watch for delta turning positive on touch. Strongest level for bounce setups.'},
+    POC:{n:740,f:.365,c:.635,lo:.330,hi:.400,p:.0000,sig:'★',edge:'CONT',
+      axia:'STRONGEST signal in study. POC = value migration — price discovers away. DO NOT fade POC tests. NQ even more extreme (69.4% cont). Price migrates to new value.'},
+  },
+  ES: {
+    VAH:{n:370,f:.516,sig:''},VAL:{n:311,f:.643,sig:'★'},IBH:{n:349,f:.458,sig:''},
+    IBL:{n:306,f:.582,sig:'★'},PDH:{n:333,f:.514,sig:''},PDL:{n:260,f:.654,sig:'★'},
+    POC:{n:384,f:.419,sig:'★'},
+  },
+  NQ: {
+    VAH:{n:343,f:.490,sig:''},VAL:{n:284,f:.623,sig:'★'},IBH:{n:322,f:.422,sig:'★'},
+    IBL:{n:283,f:.590,sig:'★'},PDH:{n:313,f:.502,sig:''},PDL:{n:238,f:.613,sig:'★'},
+    POC:{n:356,f:.306,sig:'★'},
+  },
+
+  // Shape × Level breakdown — fade rates
+  byShape: {
+    D_shape:   {VAH:{f:.529,n:242,p:.38,sig:''},VAL:{f:.607,n:224,p:.0016,sig:'★'},IBH:{f:.514,n:253,p:.69,sig:''},IBL:{f:.599,n:232,p:.003,sig:'★'},PDH:{f:.569,n:225,p:.045,sig:'*'},PDL:{f:.608,n:194,p:.003,sig:'★'},POC:{f:.361,n:263,p:.0000,sig:'★'}},
+    b_shape:   {VAH:{f:.447,n:244,p:.12,sig:''},VAL:{f:.678,n:149,p:.0000,sig:'★'},IBH:{f:.314,n:204,p:.0000,sig:'★'},IBL:{f:.658,n:120,p:.0007,sig:'★'},PDH:{f:.453,n:243,p:.14,sig:''},PDL:{f:.660,n:97,p:.0022,sig:'★'},POC:{f:.383,n:214,p:.0008,sig:'★'}},
+    p_shape:   {VAH:{f:.513,n:187,p:.87,sig:''},VAL:{f:.604,n:182,p:.0059,sig:'★'},IBH:{f:.478,n:186,p:.74,sig:''},IBL:{f:.547,n:203,p:.19,sig:''},PDH:{f:.490,n:149,p:.92,sig:''},PDL:{f:.623,n:175,p:.0014,sig:'★'},POC:{f:.361,n:208,p:.0001,sig:'★'}},
+    thin_up:   {VAH:{f:.565,n:23,p:.59,sig:''},VAL:null,IBH:{f:.375,n:16,p:.45,sig:''},IBL:null,PDH:{f:.579,n:19,p:.64,sig:''},PDL:null,POC:{f:.412,n:17,p:.75,sig:''}},
+    thin_down: {VAH:{f:.765,n:17,p:.049,sig:'*'},VAL:{f:.774,n:31,p:.0033,sig:'★'},IBH:{f:.583,n:12,p:.73,sig:''},IBL:{f:.423,n:26,p:.58,sig:''},PDH:{f:.600,n:10,p:.56,sig:''},PDL:{f:.815,n:27,p:.0015,sig:'★'},POC:{f:.289,n:38,p:.0139,sig:'*'}},
+  },
+
+  topFades: [
+    {lvl:'PDL',shape:'thin_down',n:27, f:.815,ci:[.62,.93],p:.0015,sig:'★',
+     axia:'Day after trend-down: exhausted sellers. Highest fade in study.'},
+    {lvl:'VAL',shape:'thin_down',n:31, f:.774,ci:[.59,.89],p:.0033,sig:'★',
+     axia:'Trend-down reversal at VAL. Responsive buyers step in aggressively.'},
+    {lvl:'VAL',shape:'b_shape',  n:149,f:.678,ci:[.60,.75],p:.0000,sig:'★',
+     axia:'After long-liquidation, VAL defended. Core AXIA fade long setup.'},
+    {lvl:'IBL',shape:'b_shape',  n:120,f:.658,ci:[.57,.74],p:.0007,sig:'★',
+     axia:'Post-liquidation IB low holds. Weak shorts covered, buyers accumulate.'},
+    {lvl:'PDL',shape:'b_shape',  n:97, f:.660,ci:[.56,.75],p:.0022,sig:'★',
+     axia:'Post-liquidation PDL bounce. Buyers who stepped in defend the low.'},
+    {lvl:'PDL',shape:'p_shape',  n:175,f:.623,ci:[.55,.69],p:.0014,sig:'★',
+     axia:'Top-heavy day → weak longs trapped. Responsive buyers at PDL.'},
+    {lvl:'PDL',shape:'D_shape',  n:194,f:.608,ci:[.54,.67],p:.0031,sig:'★',
+     axia:'Balanced day creates responsive participants at boundaries.'},
+    {lvl:'VAL',shape:'D_shape',  n:224,f:.607,ci:[.54,.67],p:.0016,sig:'★',
+     axia:'D-shape = well-defined value. VAL most defended. Highest N.'},
+    {lvl:'IBL',shape:'D_shape',  n:232,f:.599,ci:[.53,.66],p:.0030,sig:'★',
+     axia:'Balanced day IB boundary — highest N. Consistent, reliable.'},
+    {lvl:'PDH',shape:'D_shape',  n:225,f:.569,ci:[.50,.63],p:.0453,sig:'*',
+     axia:'Only significant upper fade: D-shape prior + PDH touch.'},
+  ],
+
+  topConts: [
+    {lvl:'IBH',shape:'b_shape',  n:204,f:.314,c:.686,p:.0000,sig:'★',
+     axia:'Trapped shorts fuel squeeze through IBH. Highest conviction continuation.'},
+    {lvl:'POC',shape:'D_shape',  n:263,f:.361,c:.639,p:.0000,sig:'★',
+     axia:'Balanced day POC: price migrates to discover new value area.'},
+    {lvl:'POC',shape:'p_shape',  n:208,f:.361,c:.639,p:.0001,sig:'★',
+     axia:'After short-covering rally, POC continues away. Trend not done.'},
+    {lvl:'POC',shape:'b_shape',  n:214,f:.383,c:.617,p:.0008,sig:'★',
+     axia:'Post-liquidation POC: market has found new value, moves on.'},
+    {lvl:'POC',shape:'thin_down',n:38, f:.289,c:.711,p:.0139,sig:'*',
+     axia:'After trend day, POC continuation extreme. NQ version: 70%.'},
+  ],
+
+  monthly: [
+    {m:"Jun'24",v:.558},{m:"Jul'24",v:.572},{m:"Aug'24",v:.514},{m:"Sep'24",v:.581},
+    {m:"Oct'24",v:.548},{m:"Nov'24",v:.506},{m:"Dec'24",v:.478},{m:"Jan'25",v:.501},
+    {m:"Feb'25",v:.489},{m:"Mar'25",v:.461},{m:"Apr'25",v:.434},{m:"May'25",v:.459},
+    {m:"Jun'25",v:.492},{m:"Jul'25",v:.538},{m:"Aug'25",v:.549},{m:"Sep'25",v:.563},
+    {m:"Oct'25",v:.529},{m:"Nov'25",v:.507},{m:"Dec'25",v:.481},{m:"Jan'26",v:.591},
+    {m:"Feb'26",v:.558},{m:"Mar'26",v:.441},{m:"Apr'26",v:.439},{m:"May'26",v:.402},
+  ],
+
+  esVsNq: [
+    {lvl:'VAH',es:.516,nq:.490,es_sig:'',nq_sig:''},
+    {lvl:'VAL',es:.643,nq:.623,es_sig:'★',nq_sig:'★'},
+    {lvl:'IBH',es:.458,nq:.422,es_sig:'',nq_sig:'★'},
+    {lvl:'IBL',es:.582,nq:.590,es_sig:'★',nq_sig:'★'},
+    {lvl:'PDH',es:.514,nq:.502,es_sig:'',nq_sig:''},
+    {lvl:'PDL',es:.654,nq:.613,es_sig:'★',nq_sig:'★'},
+    {lvl:'POC',es:.419,nq:.306,es_sig:'★',nq_sig:'★'},
+  ],
+
+  of: {
+    fade: [
+      'Delta turns positive at level — buyers stepping in',
+      'Footprint absorption: large sells hit without price falling',
+      'Bid stack building in DOM — passive buyers accumulating',
+      'CVD diverging upward while price tests low',
+    ],
+    cont: [
+      'Delta expands in breakout direction — initiating buyers',
+      'Ask absorption at IBH — offers lifted, not pulling',
+      'Price clears level with velocity — fast tape, stops triggering',
+      'Correlated instrument (NQ/ES) confirming the break',
+    ],
+    invalid: [
+      'Price trades back through level with conviction',
+      'Delta reverses — initiating sellers emerging against you',
+      'Correlated market diverging (NQ not confirming ES)',
+      'LVN fills back in — continuation has no follow-through',
+    ]
+  }
+};
+
+// ══════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════
+let state = { inst: 'combined', shape: 'all', selectedLvl: null };
+let charts = {};
+
+// ══════════════════════════════════════════════════════════════
+// HELPERS
+// ══════════════════════════════════════════════════════════════
+function fadeColor(f) {
+  if (f >= .75) return '#4ade80';
+  if (f >= .65) return '#86efac';
+  if (f >= .55) return '#22c55e';
+  if (f <= .30) return '#fb923c';
+  if (f <= .40) return '#f97316';
+  if (f <= .45) return '#fdba74';
+  return '#64748b';
+}
+function edgeStyle(edge, sig) {
+  if (edge === 'FADE') return {bg:'rgba(34,197,94,.15)',c:'#22c55e',lbl:'FADE'+(sig?' '+sig:'')};
+  if (edge === 'CONT') return {bg:'rgba(249,115,22,.15)',c:'#f97316',lbl:'CONT'+(sig?' '+sig:'')};
+  return {bg:'rgba(100,116,139,.12)',c:'#64748b',lbl:'NEUTRAL'};
+}
+function arcSVG(f, color) {
+  const R=27, cx=32, cy=32, circ=2*Math.PI*R;
+  return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg">
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#161b24" stroke-width="6"/>
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="${color}" stroke-width="6"
+      stroke-dasharray="${f*circ} ${circ}" stroke-linecap="round"
+      transform="rotate(-90 ${cx} ${cy})" opacity=".9"/>
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="rgba(249,115,22,.5)" stroke-width="6"
+      stroke-dasharray="${(1-f)*circ-2} ${circ}" stroke-linecap="round"
+      transform="rotate(${-90+f*360+1} ${cx} ${cy})"/>
+  </svg>`;
+}
+
+function getInstData(lvl) {
+  const inst = state.inst;
+  if (inst === 'combined') return D.combined[lvl];
+  if (inst === 'es') return D.ES[lvl];
+  if (inst === 'nq') return D.NQ[lvl];
+}
+
+function getLevelFade(lvl) {
+  const inst = state.inst;
+  const shape = state.shape;
+  if (shape !== 'all' && D.byShape[shape] && D.byShape[shape][lvl]) {
+    return D.byShape[shape][lvl].f;
+  }
+  if (inst === 'combined') return D.combined[lvl].f;
+  if (inst === 'es')       return D.ES[lvl].f;
+  if (inst === 'nq')       return D.NQ[lvl].f;
+  return D.combined[lvl].f;
+}
+
+// ══════════════════════════════════════════════════════════════
+// LEVEL CARDS
+// ══════════════════════════════════════════════════════════════
+function buildLevelCards() {
+  const c = document.getElementById('lvl-cards');
+  c.innerHTML = '';
+  D.levels.forEach(lvl => {
+    const base = D.combined[lvl];
+    const f = getLevelFade(lvl);
+    const fc = fadeColor(f);
+    const es = edgeStyle(base.edge, base.sig);
+    const card = document.createElement('div');
+    card.className = 'lvl-card' + (state.selectedLvl === lvl ? ' selected' : '');
+    card.onclick = () => selectLevel(lvl);
+    card.innerHTML = `
+      <div class="lvl-name">${lvl}</div>
+      <div class="lvl-arc">${arcSVG(f, fc)}<div class="lvl-arc-num">
+        <span class="lvl-pct" style="color:${fc}">${Math.round(f*100)}%</span>
+        <span class="lvl-dir">${f>=.5?'FADE':'CONT'}</span>
+      </div></div>
+      <div class="lvl-n">n = ${base.n.toLocaleString()}</div>
+      <div class="lvl-sig">${base.sig||''}</div>
+      <span class="lvl-edge-badge" style="background:${es.bg};color:${es.c}">${es.lbl}</span>`;
+    c.appendChild(card);
+  });
+}
+
+function selectLevel(lvl) {
+  state.selectedLvl = state.selectedLvl === lvl ? null : lvl;
+  buildLevelCards();
+  const detail = document.getElementById('shape-detail');
+  if (!state.selectedLvl) { detail.classList.remove('visible'); return; }
+  detail.classList.add('visible');
+  const base = D.combined[lvl];
+  document.getElementById('sd-title').textContent = lvl + ' — Shape Breakdown';
+  document.getElementById('sd-subtitle').textContent = {combined:'ES + NQ Combined',es:'ES Only',nq:'NQ Only'}[state.inst];
+  document.getElementById('sd-overall').textContent = `Overall: ${Math.round(base.f*100)}% fade · n=${base.n}`;
+  document.getElementById('sd-axia-note').innerHTML = `<strong>AXIA:</strong> ${base.axia}`;
+  buildShapeCards(lvl);
+}
+
+function buildShapeCards(lvl) {
+  const c = document.getElementById('sd-shape-cards');
+  c.innerHTML = '';
+  D.shapes.forEach(shape => {
+    const d = D.byShape[shape][lvl];
+    const card = document.createElement('div');
+    card.className = 'shape-card';
+    const sc = D.shapeColors[shape];
+    if (!d || d.n < 8) {
+      card.innerHTML = `<div class="shape-card-name" style="color:${sc}">${D.shapeLabels[shape]}</div><div class="shape-null">n &lt; 8</div>`;
+      c.appendChild(card); return;
+    }
+    const fc = fadeColor(d.f);
+    card.innerHTML = `
+      <div class="shape-card-name" style="color:${sc}">${D.shapeLabels[shape]}</div>
+      <div class="prob-bar-wrap">
+        <div class="prob-bar-row">
+          <div class="prob-bar-lbl" style="color:#22c55e">FADE</div>
+          <div class="prob-track"><div class="prob-fill" style="width:${Math.round(d.f*100)}%;background:${fc}"></div></div>
+          <div class="prob-bar-pct" style="color:${fc}">${Math.round(d.f*100)}%</div>
+        </div>
+        <div class="prob-bar-row">
+          <div class="prob-bar-lbl" style="color:#f97316">CONT</div>
+          <div class="prob-track"><div class="prob-fill" style="width:${Math.round((1-d.f)*100)}%;background:rgba(249,115,22,.7)"></div></div>
+          <div class="prob-bar-pct" style="color:#f97316">${Math.round((1-d.f)*100)}%</div>
+        </div>
+      </div>
+      <div class="shape-card-footer">n = ${d.n} &nbsp; [${Math.round((d.f-0.07)*100)>0?Math.round((d.f-0.07)*100):0}–${Math.round((d.f+0.07)*100)}%]</div>
+      <div class="shape-sig">${d.sig ? d.sig+' p='+d.p.toFixed(4) : 'p='+d.p.toFixed(3)}</div>`;
+    c.appendChild(card);
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+// CHARTS
+// ══════════════════════════════════════════════════════════════
+const cDefaults = {
+  color: '#dde4f0',
+  plugins: { legend: { labels: { color:'#8899b0', font:{family:"'JetBrains Mono',monospace",size:11} } } },
+  scales: {
+    x: { ticks:{color:'#5a6a80',font:{size:10}}, grid:{color:'rgba(28,36,54,.8)'}, border:{color:'rgba(28,36,54,.5)'} },
+    y: { ticks:{color:'#5a6a80',font:{size:10}}, grid:{color:'rgba(28,36,54,.8)'}, border:{color:'rgba(28,36,54,.5)'} }
+  }
+};
+
+function buildMonthlyChart() {
+  if (charts.monthly) charts.monthly.destroy();
+  const ctx = document.getElementById('monthly-chart').getContext('2d');
+  const labels = D.monthly.map(d=>d.m);
+  const values = D.monthly.map(d=>Math.round(d.v*100));
+  const bgColors = D.monthly.map(d => d.v>.55?'rgba(34,197,94,.65)':d.v<.45?'rgba(249,115,22,.65)':'rgba(251,191,36,.65)');
+  charts.monthly = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels,
+      datasets: [
+        { label: 'Fade Rate %', data: values, backgroundColor: bgColors, borderRadius: 3, borderSkipped: false },
+        { label: '50% baseline', data: Array(values.length).fill(50), type:'line',
+          borderColor:'rgba(255,255,255,.2)', borderDash:[3,3], borderWidth:1, pointRadius:0, tension:0 },
+        { label: 'Fade regime (55%)', data: Array(values.length).fill(55), type:'line',
+          borderColor:'rgba(34,197,94,.3)', borderDash:[5,3], borderWidth:1, pointRadius:0, tension:0 },
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false, animation:{duration:400},
+      plugins: { legend:{display:false}, tooltip:{
+        callbacks:{ label: ctx => ` ${ctx.parsed.y}% fade rate` },
+        backgroundColor:'#1a2233', titleColor:'#fff', bodyColor:'#8899b0',
+        borderColor:'#1c2436', borderWidth:1
+      }},
+      scales: {
+        x:{...cDefaults.scales.x, ticks:{...cDefaults.scales.x.ticks, maxRotation:45}},
+        y:{...cDefaults.scales.y, min:35, max:65, ticks:{...cDefaults.scales.y.ticks, callback:v=>v+'%'}}
+      }
+    }
+  });
+
+  // Regime strip
+  const strip = document.getElementById('regime-strip');
+  strip.innerHTML = '';
+  D.monthly.forEach(d => {
+    const block = document.createElement('div');
+    block.className = 'regime-block';
+    const color = d.v>.55?'rgba(34,197,94,.55)':d.v<.45?'rgba(249,115,22,.55)':'rgba(251,191,36,.45)';
+    const regime = d.v>.55?'Rotational':d.v<.45?'Trending':'Mixed';
+    block.style.background = color;
+    block.innerHTML = `<div class="rb-tip">${d.m}: ${Math.round(d.v*100)}% · ${regime}</div>`;
+    strip.appendChild(block);
+  });
+}
+
+function buildLevelChart() {
+  if (charts.level) charts.level.destroy();
+  const ctx = document.getElementById('level-chart').getContext('2d');
+  const inst = state.inst;
+  const src = inst==='es' ? D.ES : inst==='nq' ? D.NQ : D.combined;
+  const values = D.levels.map(l => Math.round((src[l]?.f||0.5)*100));
+  const colors = D.levels.map(l => {
+    const f = src[l]?.f||.5;
+    return f>=.55?'rgba(34,197,94,.75)':f<=.45?'rgba(249,115,22,.75)':'rgba(100,116,139,.5)';
+  });
+  document.getElementById('edge-map-label').textContent = {combined:'ES+NQ Combined',es:'ES Only',nq:'NQ Only'}[inst];
+  charts.level = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: D.levels,
+      datasets: [
+        { label:'Fade %', data:values, backgroundColor:colors, borderRadius:4, borderSkipped:false },
+        { label:'50% baseline', data:Array(7).fill(50), type:'line',
+          borderColor:'rgba(255,255,255,.25)', borderDash:[4,3], borderWidth:1.5, pointRadius:0 },
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false, animation:{duration:400}, indexAxis:'y',
+      plugins:{ legend:{display:false}, tooltip:{
+        backgroundColor:'#1a2233',titleColor:'#fff',bodyColor:'#8899b0',borderColor:'#1c2436',borderWidth:1,
+        callbacks:{ label: ctx => ` ${ctx.parsed.x}% ${ctx.parsed.x>=50?'fade':'cont'}` }
+      }},
+      scales:{
+        x:{...cDefaults.scales.x, min:25, max:75, ticks:{...cDefaults.scales.x.ticks,callback:v=>v+'%'}},
+        y:{...cDefaults.scales.y, grid:{display:false}}
+      }
+    }
+  });
+}
+
+function buildRadarChart() {
+  if (charts.radar) charts.radar.destroy();
+  const ctx = document.getElementById('radar-chart').getContext('2d');
+  const shapeData = D.shapes.map(shape => ({
+    label: D.shapeLabels[shape],
+    data: D.levels.map(l => D.byShape[shape][l] ? Math.round(D.byShape[shape][l].f*100) : 50),
+    borderColor: D.shapeColors[shape],
+    backgroundColor: D.shapeColors[shape].replace(')', ',0.08)').replace('rgb','rgba').replace('#','rgba(').replace(')',',0.08)'),
+    pointBackgroundColor: D.shapeColors[shape],
+    borderWidth: 2, pointRadius: 3,
+  }));
+  charts.radar = new Chart(ctx, {
+    type: 'radar',
+    data: { labels: D.levels, datasets: shapeData },
+    options: {
+      responsive:true, maintainAspectRatio:false, animation:{duration:400},
+      plugins:{ legend:{ labels:{color:'#8899b0', font:{size:10}} } },
+      scales:{ r:{
+        min:25, max:80, ticks:{color:'#5a6a80',backdropColor:'transparent',stepSize:10},
+        grid:{color:'rgba(28,36,54,.9)'}, angleLines:{color:'rgba(28,36,54,.9)'},
+        pointLabels:{color:'#8899b0',font:{size:11,family:"'JetBrains Mono',monospace"}}
+      }}
+    }
+  });
+}
+
+function buildDivChart() {
+  if (charts.dvg) charts.dvg.destroy();
+  const ctx = document.getElementById('dvg-chart').getContext('2d');
+  charts.dvg = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: D.levels,
+      datasets: [
+        { label:'ES', data: D.levels.map(l=>Math.round(D.ES[l].f*100)),
+          backgroundColor:'rgba(56,189,248,.65)', borderRadius:3 },
+        { label:'NQ', data: D.levels.map(l=>Math.round(D.NQ[l].f*100)),
+          backgroundColor:'rgba(167,139,250,.65)', borderRadius:3 },
+        { label:'50%', data:Array(7).fill(50), type:'line',
+          borderColor:'rgba(255,255,255,.2)',borderDash:[3,3],borderWidth:1,pointRadius:0 },
+      ]
+    },
+    options: {
+      responsive:true, maintainAspectRatio:false, animation:{duration:400},
+      plugins:{ legend:{ labels:{color:'#8899b0',font:{size:11}} },
+        tooltip:{backgroundColor:'#1a2233',titleColor:'#fff',bodyColor:'#8899b0',borderColor:'#1c2436',borderWidth:1}
+      },
+      scales:{
+        x:{...cDefaults.scales.x, grid:{display:false}},
+        y:{...cDefaults.scales.y, min:25, max:75, ticks:{...cDefaults.scales.y.ticks,callback:v=>v+'%'}}
+      }
+    }
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+// SETUP TABLES
+// ══════════════════════════════════════════════════════════════
+function buildFadeTable() {
+  const t = document.getElementById('fade-table');
+  t.innerHTML = `<thead><tr>
+    <th>Level</th><th>Shape</th><th>N</th><th>Fade%</th><th>Conviction</th><th>AXIA Context</th>
+  </tr></thead>`;
+  const tb = document.createElement('tbody');
+  D.topFades.forEach(d => {
+    const tr = document.createElement('tr');
+    const convPct = Math.round((d.f - 0.5) / 0.35 * 100);
+    tr.innerHTML = `
+      <td><span class="t-level">${d.lvl}</span></td>
+      <td><span class="t-shape">${d.shape}</span></td>
+      <td><span class="t-n">${d.n}${d.n<20?' ⚠':''}</span></td>
+      <td><span class="t-rate-fade">${Math.round(d.f*100)}%</span></td>
+      <td><div class="conviction-bar"><div class="conviction-fill" style="width:${convPct}%;background:${fadeColor(d.f)}"></div></div></td>
+      <td><span class="axia-thumb">${d.axia}</span></td>`;
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+}
+
+function buildContTable() {
+  const t = document.getElementById('cont-table');
+  t.innerHTML = `<thead><tr>
+    <th>Level</th><th>Shape</th><th>N</th><th>Cont%</th><th>Conviction</th><th>AXIA Context</th>
+  </tr></thead>`;
+  const tb = document.createElement('tbody');
+  D.topConts.forEach(d => {
+    const tr = document.createElement('tr');
+    const convPct = Math.round((d.c - 0.5) / 0.35 * 100);
+    tr.innerHTML = `
+      <td><span class="t-level">${d.lvl}</span></td>
+      <td><span class="t-shape">${d.shape}</span></td>
+      <td><span class="t-n">${d.n}</span></td>
+      <td><span class="t-rate-cont">${Math.round(d.c*100)}%</span></td>
+      <td><div class="conviction-bar"><div class="conviction-fill" style="width:${convPct}%;background:#f97316"></div></div></td>
+      <td><span class="axia-thumb">${d.axia}</span></td>`;
+    tb.appendChild(tr);
+  });
+  t.appendChild(tb);
+}
+
+// ══════════════════════════════════════════════════════════════
+// ES vs NQ DIVERGENCE
+// ══════════════════════════════════════════════════════════════
+function buildDvgBody() {
+  const c = document.getElementById('dvg-body');
+  c.innerHTML = `<div style="display:flex;gap:16px;margin-bottom:10px;font-size:10px;color:var(--muted)">
+    <span style="display:flex;align-items:center;gap:5px"><span style="display:inline-block;width:10px;height:6px;background:rgba(56,189,248,.65);border-radius:2px"></span>ES</span>
+    <span style="display:flex;align-items:center;gap:5px"><span style="display:inline-block;width:10px;height:6px;background:rgba(167,139,250,.65);border-radius:2px"></span>NQ</span>
+    <span style="margin-left:auto">50% line = no edge</span>
+  </div>`;
+  D.esVsNq.forEach(d => {
+    const row = document.createElement('div');
+    row.className = 'dvg-row';
+    const delta = d.es - d.nq;
+    const dStr = (delta>=0?'+':'')+Math.round(delta*100)+'pp';
+    const dCol = Math.abs(delta)>.05?(delta>0?'var(--blue)':'var(--purple)'):'var(--muted)';
+    row.innerHTML = `
+      <div class="dvg-lvl">${d.lvl}</div>
+      <div class="dvg-bars">
+        <div class="dvg-bar-es" style="width:${Math.round(d.es*100)}%"></div>
+        <div class="dvg-bar-nq" style="width:${Math.round(d.nq*100)}%"></div>
+        <div class="dvg-midline"></div>
+      </div>
+      <div class="dvg-val" style="color:rgba(56,189,248,.9)">${Math.round(d.es*100)}% ${d.es_sig}</div>
+      <div class="dvg-val" style="color:rgba(167,139,250,.9)">${Math.round(d.nq*100)}% ${d.nq_sig}</div>
+      <div class="dvg-delta" style="color:${dCol}">${dStr}</div>`;
+    c.appendChild(row);
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+// ORDER FLOW STACK
+// ══════════════════════════════════════════════════════════════
+function buildOF() {
+  [['of-fade', D.of.fade, 'green'], ['of-cont', D.of.cont, 'orange'], ['of-invalid', D.of.invalid, 'red']].forEach(([id, items, dotClass]) => {
+    const c = document.getElementById(id);
+    c.innerHTML = '';
+    items.forEach(item => {
+      const div = document.createElement('div');
+      div.className = 'of-item';
+      div.innerHTML = `<div class="of-dot ${dotClass}"></div><span>${item}</span>`;
+      c.appendChild(div);
+    });
+  });
+}
+
+// ══════════════════════════════════════════════════════════════
+// FILTERS
+// ══════════════════════════════════════════════════════════════
+function applyFilters() {
+  state.inst  = document.getElementById('inst-filter').value;
+  state.shape = document.getElementById('shape-filter').value;
+  buildLevelCards();
+  buildLevelChart();
+  if (state.selectedLvl) buildShapeCards(state.selectedLvl);
+
+  // Update regime badge based on latest month
+  const latest = D.monthly[D.monthly.length-1].v;
+  const badge = document.getElementById('regime-badge');
+  const kpiRegime = document.getElementById('kpi-regime');
+  if (latest > .55) {
+    badge.className = 'regime-badge regime-fade'; badge.textContent = '● ROTATIONAL REGIME';
+    kpiRegime.textContent = 'ROTATIONAL';
+  } else if (latest < .45) {
+    badge.className = 'regime-badge regime-trend'; badge.textContent = '● TRENDING REGIME';
+    kpiRegime.textContent = 'TRENDING';
+  } else {
+    badge.className = 'regime-badge regime-mixed'; badge.textContent = '● MIXED REGIME';
+    kpiRegime.textContent = 'MIXED';
+  }
+}
+
+// ══════════════════════════════════════════════════════════════
+// INIT
+// ══════════════════════════════════════════════════════════════
+buildLevelCards();
+buildMonthlyChart();
+buildLevelChart();
+buildRadarChart();
+buildDivChart();
+buildFadeTable();
+buildContTable();
+buildDvgBody();
+buildOF();
+applyFilters();
+</script>
+</body>
+</html>
